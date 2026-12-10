@@ -1,22 +1,15 @@
+using System;
+
 namespace SpamDetector
 {
-    // Структура для проверки типа значения (struct) из задания
-    public struct StatistikaSMS
-    {
-        public int dlinaTeksta;
-        public int kolichestvoSlov;
-    }
-
     // Одно SMS сообщение: текст, отправитель, метка
     public class SMS
     {
-        // Поля
         private string _tekst;
         private string _otpravitel;
         private bool _etospam;
         private bool _estmetka;
 
-        // Свойства для доступа к данным
         public string Tekst
         {
             get { return _tekst; }
@@ -38,56 +31,60 @@ namespace SpamDetector
             get { return _estmetka; }
         }
 
-        // Конструктор с параметрами
         public SMS(string tekst, string otpravitel, bool etospam)
         {
             _tekst = tekst;
             _otpravitel = otpravitel;
             _etospam = etospam;
             _estmetka = true;
-            Console.WriteLine("[SMS] Создано сообщение от " + _otpravitel);
         }
 
-        // Конструктор по умолчанию
         public SMS()
         {
             _tekst = "";
             _otpravitel = "";
             _etospam = false;
             _estmetka = false;
-            Console.WriteLine("[SMS] Создано пустое сообщение");
         }
 
-        // Пометить как спам
         public void PomititKakSpam()
         {
             _etospam = true;
             _estmetka = true;
         }
 
-        // Пометить как не спам
         public void PomititKakNeSpam()
         {
             _etospam = false;
             _estmetka = true;
         }
 
-        // Вывод состояния объекта в виде строки
+        // Сравнение двух SMS по содержимому (текст и отправитель)
+        public override bool Equals(object? obj)
+        {
+            if (ReferenceEquals(this, obj))
+            {
+                return true;
+            }
+            if (obj is SMS drugoe)
+            {
+                return _tekst == drugoe._tekst && _otpravitel == drugoe._otpravitel;
+            }
+            return false;
+        }
+
+        public override int GetHashCode()
+        {
+            return HashCode.Combine(_tekst, _otpravitel);
+        }
+
         public override string ToString()
         {
             string metkaText = "не размечено";
             if (_estmetka)
             {
-                if (_etospam)
-                {
-                    metkaText = "спам";
-                }
-                else
-                {
-                    metkaText = "не спам";
-                }
+                metkaText = _etospam ? "спам" : "не спам";
             }
-
             return "SMS от " + _otpravitel + ": \"" + _tekst + "\" | метка: " + metkaText;
         }
     }

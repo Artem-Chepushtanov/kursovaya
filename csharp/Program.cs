@@ -1,89 +1,69 @@
 ﻿using System;
-using System.Runtime.CompilerServices;
 using System.Text;
+using static System.Console;
+using SpisokModeley = System.Collections.Generic.List<SpamDetector.BaseModel>;
 
 namespace SpamDetector
 {
     class Program
     {
-        // Отдельный метод для создания временного объекта (чтобы в отладке ссылка не удерживалась до конца Main)
-        [MethodImpl(MethodImplOptions.NoInlining)]
-        static WeakReference<SMS> SozdatVremennoeSMS()
-        {
-            SMS temp = new SMS("Временное рекламное сообщение", "+79990001122", true);
-            return new WeakReference<SMS>(temp);
-        }
-
         static void Main(string[] args)
         {
-            Console.OutputEncoding = Encoding.UTF8;
-            Console.WriteLine("=== Демонстрация работы классов на C# ===\n");
+            OutputEncoding = Encoding.UTF8;
+            WriteLine("=== Лабораторная работа 4: Наследование на C# ===\n");
 
-            // 1. Композиция: NaborSMS создаёт SMS внутри себя
-            Console.WriteLine("--- 1. Композиция: NaborSMS содержит SMS ---");
-            NaborSMS nabor = new NaborSMS();
-            nabor.DobavitSMS("Купите хлеб", "+79001234567", true);
-            nabor.DobavitSMS("Привет, как дела?", "+79007654321", false);
-            nabor.DobavitSMS("Выиграйте миллион!", "+79001112233", true);
-            nabor.Pechat();
-            Console.WriteLine("Размер набора: " + nabor.Razmer + "\n");
+            // 1. Поверхностная и глубокая копия (MemberwiseClone и Clone)
+            WriteLine("--- 1. Поверхностная и глубокая копия ---");
+            NaborSMS nabor1 = new NaborSMS("База спама");
+            nabor1.DobavitSMS("Скидка 90% только сегодня", "+79009998877", true);
 
-            // 2. Агрегация: Model использует готовый NaborSMS снаружи
-            Console.WriteLine("--- 2. Агрегация: Model использует NaborSMS ---");
-            Model model = new Model("NaiveBayes");
-            model.Obuchit(nabor);
-            Console.WriteLine(model);
-            model.Predskazat("Купите сейчас!");
-            Console.WriteLine();
+            NaiveBayesModel orig = new NaiveBayesModel("BayesOrig", nabor1, 0.5);
 
-            // 3. Проверка правил: пустой набор и необученная модель
-            Console.WriteLine("--- 3. Проверка правил: пустой набор ---");
-            NaborSMS pustoyNabor = new NaborSMS();
-            Model testModel = new Model("TestModel");
-            testModel.Obuchit(pustoyNabor);
-            testModel.Predskazat("Тест");
-            Console.WriteLine();
+            // Поверхностная копия через MemberwiseClone(): ссылка на Nabor общая
+            BaseModel poverkhKopiya = orig.PoverkhnostnayaKopiya();
+            poverkhKopiya.PereimenovatNabor("Изменённая база");
+            WriteLine("После поверхностной копии оригинал: " + orig.Opisanie());
 
-            // 4. Ссылки (class) и копии (struct)
-            Console.WriteLine("--- 4. Ссылки (class) и копии значений (struct) ---");
-            SMS pervoe = new SMS("Старый текст", "+79001110000", false);
-            SMS vtoroe = pervoe; // копируется ссылка на тот же объект в куче
-            vtoroe.Tekst = "Изменённый текст";
-            vtoroe.PomititKakSpam();
-            Console.WriteLine("Первое SMS: " + pervoe);
-            Console.WriteLine("Второе SMS: " + vtoroe);
-            Console.WriteLine("Это один и тот же объект: " + (pervoe == vtoroe));
+            // Глубокая копия через Clone(): создаётся свой экземпляр NaborSMS
+            BaseModel glubokayaKopiya = orig.Clone();
+            glubokayaKopiya.PereimenovatNabor("Своя база клона");
+            WriteLine("После Clone() оригинал: " + orig.Opisanie());
+            WriteLine("После Clone() клон:     " + glubokayaKopiya.Opisanie() + "\n");
 
-            StatistikaSMS stat1 = new StatistikaSMS();
-            stat1.dlinaTeksta = 120;
-            stat1.kolichestvoSlov = 15;
-            StatistikaSMS stat2 = stat1; // копируется само значение структуры
-            stat2.dlinaTeksta = 500;
-            Console.WriteLine("Структура 1 (длина): " + stat1.dlinaTeksta);
-            Console.WriteLine("Структура 2 (длина): " + stat2.dlinaTeksta + "\n");
+            // 2. Полиморфный список разных наследников (через псевдоним типа SpisokModeley)
+            WriteLine("--- 2. Полиморфный список наследников BaseModel ---");
+            NaborSMS rabochiyNabor = new NaborSMS("Рабочий набор");
+            rabochiyNabor.DobavitSMS("Бесплатный кредит без отказа", "+79000001122", true);
 
-            // 5. Освобождение ресурса без деструктора (IDisposable и using)
-            Console.WriteLine("--- 5. Освобождение ресурса (IDisposable и using) ---");
-            using (ZhurnalProverok zhurnal = new ZhurnalProverok("Сеанс проверки 1"))
+            SpisokModeley modeli = new SpisokModeley();
+            modeli.Add(new NaiveBayesModel("BayesPro", rabochiyNabor, 1.5));
+            modeli.Add(new RuleModel("StopFilter", rabochiyNabor, "кредит"));
+
+            string testSms = "Оформите бесплатный кредит сегодня!";
+            foreach (BaseModel m in modeli)
             {
-                zhurnal.Zapisat("Проверено сообщение от +79001234567");
-                zhurnal.Zapisat("Обнаружен спам");
+                m.Obuchit();
+                WriteLine(m.Opisanie());
+                WriteLine("Вероятность спама: " + m.VeroyatnostSpama(testSms));
             }
-            Console.WriteLine("После выхода из блока using ресурс уже освобождён.\n");
+            WriteLine();
 
-            // 6. Работа сборщика мусора (GC)
-            Console.WriteLine("--- 6. Сборщик мусора (WeakReference) ---");
-            WeakReference<SMS> nablyudatel = SozdatVremennoeSMS();
-            SMS? proverka;
-            Console.WriteLine("До сборки мусора объект жив: " + nablyudatel.TryGetTarget(out proverka));
+            // 3. Сравнение объектов по содержимому (Equals и GetHashCode)
+            WriteLine("--- 3. Сравнение SMS по содержимому (Equals и GetHashCode) ---");
+            SMS sms1 = new SMS("Выиграйте миллион!", "+79001112233", true);
+            SMS sms2 = new SMS("Выиграйте миллион!", "+79001112233", false);
+            SMS sms3 = new SMS("Привет, как дела?", "+79007654321", false);
 
-            proverka = null; // убираем локальную ссылку, полученную при проверке
-            GC.Collect();
-            GC.WaitForPendingFinalizers();
+            WriteLine("sms1.Equals(sms2) (одинаковый текст и номер): " + sms1.Equals(sms2));
+            WriteLine("Хеш sms1 == Хеш sms2: " + (sms1.GetHashCode() == sms2.GetHashCode()));
+            WriteLine("sms1.Equals(sms3) (разные сообщения): " + sms1.Equals(sms3) + "\n");
 
-            Console.WriteLine("После GC.Collect() объект жив: " + nablyudatel.TryGetTarget(out proverka));
-            Console.WriteLine("\n=== Конец программы ===");
+            // 4. Использование this и статических членов
+            WriteLine("--- 4. Использование this и статических членов ---");
+            orig.OtpravitVZhurnal();
+            WriteLine("Всего создано моделей (static): " + BaseModel.VsegoModeley());
 
+            WriteLine("\n=== Конец программы ===");
         }
     }
 }
