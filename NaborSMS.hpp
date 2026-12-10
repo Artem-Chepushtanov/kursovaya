@@ -1,21 +1,31 @@
 #pragma once
 #include "SMS.hpp"
 #include <vector>
+#include <string>
 #include <cstddef>
-// Набор SMS — КОМПОЗИЦИЯ: содержит SMS, владеет ими.
-// Если уничтожить NaborSMS — все SMS внутри уничтожатся вместе с ним.
+
+// Набор SMS (композиция: содержит SMS и владеет ими)
 class NaborSMS
 {
 public:
-    // Конструктор по умолчанию — пустой набор
+    // Конструктор по умолчанию
     NaborSMS();
-    // Деструктор — выводит сообщение об уничтожении набора
+    // Конструктор с названием набора
+    NaborSMS(const std::string& nazvanie);
+    // Конструктор копирования (для наглядности при глубоком копировании)
+    NaborSMS(const NaborSMS& other);
+    // Деструктор
     ~NaborSMS();
+
     // Содержательные методы
-    void dobavitSMS(const std::string& tekst, const std::string& otpravitel, bool etoSpam); // добавить SMS в набор
-    void pechat() const;              // вывести все SMS на экран
-    std::size_t razmer() const;       // сколько SMS в наборе
-    const std::vector<SMS>& getElementy() const;  // получить все SMS
+    void dobavitSMS(const std::string& tekst, const std::string& otpravitel, bool etoSpam);
+    void setNazvanie(const std::string& nazvanie);
+    std::string getNazvanie() const;
+    void pechat() const;
+    std::size_t razmer() const;
+    const std::vector<SMS>& getElementy() const;
+
 private:
-    std::vector<SMS> m_elementy;   // КОМПОЗИЦИЯ: SMS живут внутри набора
+    std::string m_nazvanie;
+    std::vector<SMS> m_elementy;
 };
