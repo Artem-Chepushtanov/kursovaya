@@ -2,33 +2,64 @@ using System;
 
 namespace SpamDetector
 {
-    // Первый наследник: наивный байесовский классификатор
-    public class NaiveBayesModel : BaseModel
+    // Множественное наследование: класс BaseModel + интерфейс IObuchaemaya
+    public class NaiveBayesModel : BaseModel, IObuchaemaya
     {
         private double _sglazhivanie;
+        private bool _obuchena;
+
+        public bool Obuchena
+        {
+            get { return _obuchena; }
+        }
 
         public NaiveBayesModel(string imya, NaborSMS? nabor, double sglazhivanie)
             : base(imya, nabor)
         {
-            this._sglazhivanie = sglazhivanie;
+            _sglazhivanie = sglazhivanie;
+            _obuchena = false;
             Console.WriteLine("[NaiveBayesModel] Создан классификатор (сглаживание=" + _sglazhivanie + ")");
         }
 
-        // Конструктор копирования (вызывает глубокое копирование базы)
         public NaiveBayesModel(NaiveBayesModel other)
             : base(other)
         {
-            this._sglazhivanie = other._sglazhivanie;
-            Console.WriteLine("[NaiveBayesModel] Скопирован классификатор");
+            _sglazhivanie = other._sglazhivanie;
+            _obuchena = other._obuchena;
+        }
+
+        public void Obuchit()
+        {
+            if (Nabor == null || Nabor.Razmer == 0)
+            {
+                throw new OshibkaObucheniyaException("нельзя обучить модель \"" + Imya + "\" на пустом наборе");
+            }
+            _obuchena = true;
+            Console.WriteLine("[NaiveBayesModel] \"" + Imya + "\" обучена на " + Nabor.Razmer + " SMS");
+        }
+
+        public void SbrositObuchenie()
+        {
+            _obuchena = false;
+            Console.WriteLine("[NaiveBayesModel] Обучение модели \"" + Imya + "\" сброшено");
         }
 
         public override double VeroyatnostSpama(string tekst)
         {
-            if (tekst.Contains("Выиграйте") || tekst.Contains("Скидка"))
+            if (tekst.Contains("Выиграйте"))
             {
-                return 0.92;
+                return 0.95;
+            }
+            if (tekst.Contains("Акция"))
+            {
+                return 0.70;
             }
             return 0.15;
+        }
+
+        public override bool GotovaKRabote()
+        {
+            return _obuchena;
         }
 
         public override BaseModel Clone()
@@ -36,24 +67,17 @@ namespace SpamDetector
             return new NaiveBayesModel(this);
         }
 
-        // Переопределение с вызовом base.Opisanie()
+        // Позднее связывание (override)
         public override string Opisanie()
         {
-            return base.Opisanie() + " | тип: NaiveBayes (сглаживание: " + _sglazhivanie + ")";
+            string status = _obuchena ? "обучена" : "не обучена";
+            return base.Opisanie() + " | статус: " + status + " | тип: NaiveBayes";
         }
 
-        // Использование this для передачи текущего объекта во внешний метод
-        public void OtpravitVZhurnal()
+        // Раннее связывание (скрытие метода базы с помощью слова new)
+        public new string Kategoriya()
         {
-            Zhurnal.Zapisat(this);
-        }
-    }
-
-    public static class Zhurnal
-    {
-        public static void Zapisat(BaseModel model)
-        {
-            Console.WriteLine("[Журнал моделей] Зарегистрирована: " + model.Opisanie());
+            return "Вероятностный классификатор (NaiveBayes)";
         }
     }
 }

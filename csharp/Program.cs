@@ -1,67 +1,122 @@
 ﻿using System;
+using System.Collections.Generic;
 using System.Text;
 using static System.Console;
-using SpisokModeley = System.Collections.Generic.List<SpamDetector.BaseModel>;
 
 namespace SpamDetector
 {
     class Program
     {
+        static void PodgotovitCherezInterfeys(IObuchaemaya obyekt)
+        {
+            if (!obyekt.Obuchena)
+            {
+                obyekt.Obuchit();
+            }
+        }
+
         static void Main(string[] args)
         {
             OutputEncoding = Encoding.UTF8;
-            WriteLine("=== Лабораторная работа 4: Наследование на C# ===\n");
+            WriteLine("=== Лабораторная работа 5: Полиморфизм на C# ===\n");
 
-            // 1. Поверхностная и глубокая копия (MemberwiseClone и Clone)
-            WriteLine("--- 1. Поверхностная и глубокая копия ---");
-            NaborSMS nabor1 = new NaborSMS("База спама");
-            nabor1.DobavitSMS("Скидка 90% только сегодня", "+79009998877", true);
+            // 1. Работа через интерфейс IObuchaemaya (два разных класса)
+            WriteLine("--- 1. Интерфейс IObuchaemaya ---");
+            NaborSMS nabor1 = new NaborSMS("Обучающая выборка");
+            nabor1.DobavitSMS("Выиграйте приз прямо сейчас!", "+79001112233", true);
+            nabor1.DobavitSMS("Привет, как дела?", "+79007654321", false);
 
-            NaiveBayesModel orig = new NaiveBayesModel("BayesOrig", nabor1, 0.5);
+            NaiveBayesModel bayes1 = new NaiveBayesModel("Bayes1", nabor1, 1.0);
+            PodgotovitCherezInterfeys(nabor1);
+            PodgotovitCherezInterfeys(bayes1);
+            WriteLine();
 
-            // Поверхностная копия через MemberwiseClone(): ссылка на Nabor общая
-            BaseModel poverkhKopiya = orig.PoverkhnostnayaKopiya();
-            poverkhKopiya.PereimenovatNabor("Изменённая база");
-            WriteLine("После поверхностной копии оригинал: " + orig.Opisanie());
+            // 2. Раннее (new) и позднее (override) связывание
+            WriteLine("--- 2. Раннее и позднее связывание ---");
+            BaseModel baseRef = bayes1;
+            WriteLine("Невиртуальный метод (раннее связывание):  " + baseRef.Kategoriya());
+            WriteLine("Виртуальный метод (позднее связывание):   " + baseRef.Opisanie() + "\n");
 
-            // Глубокая копия через Clone(): создаётся свой экземпляр NaborSMS
-            BaseModel glubokayaKopiya = orig.Clone();
-            glubokayaKopiya.PereimenovatNabor("Своя база клона");
-            WriteLine("После Clone() оригинал: " + orig.Opisanie());
-            WriteLine("После Clone() клон:     " + glubokayaKopiya.Opisanie() + "\n");
+            // 3. Проверка типа через is и as
+            WriteLine("--- 3. Проверка типа через is и as ---");
+            List<BaseModel> modeli = new List<BaseModel>();
+            modeli.Add(new NaiveBayesModel("BayesPro", nabor1, 1.5));
+            modeli.Add(new RuleModel("StopFilter", nabor1, "кредит"));
 
-            // 2. Полиморфный список разных наследников (через псевдоним типа SpisokModeley)
-            WriteLine("--- 2. Полиморфный список наследников BaseModel ---");
-            NaborSMS rabochiyNabor = new NaborSMS("Рабочий набор");
-            rabochiyNabor.DobavitSMS("Бесплатный кредит без отказа", "+79000001122", true);
-
-            SpisokModeley modeli = new SpisokModeley();
-            modeli.Add(new NaiveBayesModel("BayesPro", rabochiyNabor, 1.5));
-            modeli.Add(new RuleModel("StopFilter", rabochiyNabor, "кредит"));
-
-            string testSms = "Оформите бесплатный кредит сегодня!";
             foreach (BaseModel m in modeli)
             {
-                m.Obuchit();
-                WriteLine(m.Opisanie());
-                WriteLine("Вероятность спама: " + m.VeroyatnostSpama(testSms));
+                if (m is IObuchaemaya obuchaemaya)
+                {
+                    WriteLine("[is] Модель \"" + m.Imya + "\" поддерживает обучение:");
+                    obuchaemaya.Obuchit();
+                }
+                else
+                {
+                    var probniy = m as IObuchaemaya;
+                    WriteLine("[as] Модель \"" + m.Imya + "\" не реализует IObuchaemaya (as вернул null: " + (probniy == null) + ")");
+                }
             }
             WriteLine();
 
-            // 3. Сравнение объектов по содержимому (Equals и GetHashCode)
-            WriteLine("--- 3. Сравнение SMS по содержимому (Equals и GetHashCode) ---");
-            SMS sms1 = new SMS("Выиграйте миллион!", "+79001112233", true);
-            SMS sms2 = new SMS("Выиграйте миллион!", "+79001112233", false);
-            SMS sms3 = new SMS("Привет, как дела?", "+79007654321", false);
+            // 4. Стандартный интерфейс IComparable<NaborSMS> (сортировка по размеру)
+            WriteLine("--- 4. Сортировка наборов через IComparable ---");
+            NaborSMS malenkiy = new NaborSMS("Малый набор");
+            malenkiy.DobavitSMS("Тест 1", "+7001", false);
 
-            WriteLine("sms1.Equals(sms2) (одинаковый текст и номер): " + sms1.Equals(sms2));
-            WriteLine("Хеш sms1 == Хеш sms2: " + (sms1.GetHashCode() == sms2.GetHashCode()));
-            WriteLine("sms1.Equals(sms3) (разные сообщения): " + sms1.Equals(sms3) + "\n");
+            NaborSMS bolshoy = new NaborSMS("Большой набор");
+            bolshoy.DobavitSMS("Тест 1", "+7001", false);
+            bolshoy.DobavitSMS("Тест 2", "+7002", true);
+            bolshoy.DobavitSMS("Тест 3", "+7003", true);
 
-            // 4. Использование this и статических членов
-            WriteLine("--- 4. Использование this и статических членов ---");
-            orig.OtpravitVZhurnal();
-            WriteLine("Всего создано моделей (static): " + BaseModel.VsegoModeley());
+            NaborSMS[] nabory = new NaborSMS[] { bolshoy, malenkiy, nabor1 };
+            Array.Sort(nabory);
+            foreach (NaborSMS n in nabory)
+            {
+                WriteLine("Набор \"" + n.Nazvanie + "\": " + n.Razmer + " SMS");
+            }
+            WriteLine();
+
+            // 5. Динамическое конфигурирование стратегии порога
+            WriteLine("--- 5. Динамическое конфигурирование стратегии ---");
+            string pismo = "Акция только для постоянных клиентов!";
+            WriteLine("Текст: \"" + pismo + "\" (вероятность = " + bayes1.VeroyatnostSpama(pismo) + ")");
+            WriteLine("Режим 1: " + bayes1.Opisanie() + " -> " + (bayes1.ProveritTekst(pismo) ? "СПАМ" : "НЕ СПАМ"));
+
+            bayes1.SetStrategiya(new StrogiyPorog());
+            WriteLine("Режим 2: " + bayes1.Opisanie() + " -> " + (bayes1.ProveritTekst(pismo) ? "СПАМ" : "НЕ СПАМ") + "\n");
+
+            // 6. Исключения и блок finally
+            WriteLine("--- 6. Обработка исключений и блок finally ---");
+            NaborSMS pustoyNabor = new NaborSMS("Пустой набор");
+            NaiveBayesModel modelErr = new NaiveBayesModel("BayesErr", pustoyNabor, 1.0);
+
+            try
+            {
+                WriteLine("Попытка 1: проверка текста на необученной модели...");
+                modelErr.ProveritTekst("Привет!");
+            }
+            catch (ModelNeObuchenaException e)
+            {
+                WriteLine("[Перехвачено ModelNeObuchenaException] " + e.Message);
+            }
+            finally
+            {
+                WriteLine("[finally] Блок завершения первой проверки выполнен.");
+            }
+
+            try
+            {
+                WriteLine("Попытка 2: обучение на пустом наборе...");
+                modelErr.Obuchit();
+            }
+            catch (OshibkaObucheniyaException e)
+            {
+                WriteLine("[Перехвачено OshibkaObucheniyaException] " + e.Message);
+            }
+            finally
+            {
+                WriteLine("[finally] Блок завершения второй проверки выполнен.");
+            }
 
             WriteLine("\n=== Конец программы ===");
         }

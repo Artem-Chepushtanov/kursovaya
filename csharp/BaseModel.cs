@@ -8,9 +8,8 @@ namespace SpamDetector
         private static int _schetchik = 0;
         private int _id;
         private string _imya;
-        private bool _obuchena;
+        private IPorogStrategiya _strategiya;
 
-        // Защищённое свойство для наследников (снаружи недоступно)
         protected NaborSMS? Nabor { get; set; }
 
         public int Id
@@ -24,12 +23,6 @@ namespace SpamDetector
             protected set { _imya = value; }
         }
 
-        public bool Obuchena
-        {
-            get { return _obuchena; }
-        }
-
-        // Статические методы
         public static int NoviyId()
         {
             _schetchik++;
@@ -41,30 +34,26 @@ namespace SpamDetector
             return _schetchik;
         }
 
-        // Конструктор с параметрами
         protected BaseModel(string imya, NaborSMS? nabor)
         {
             _id = NoviyId();
             _imya = imya;
-            _obuchena = false;
             Nabor = nabor;
+            _strategiya = new ObychniyPorog();
             Console.WriteLine("[BaseModel] Создана база \"" + _imya + "\", ID=" + _id);
         }
 
-        // Конструктор копирования (глубокая копия набора)
         protected BaseModel(BaseModel other)
         {
             _id = NoviyId();
             _imya = other._imya + "_copy";
-            _obuchena = other._obuchena;
+            _strategiya = new ObychniyPorog();
             if (other.Nabor != null)
             {
                 Nabor = new NaborSMS(other.Nabor);
             }
-            Console.WriteLine("[BaseModel] Глубокая копия базы \"" + _imya + "\", ID=" + _id);
         }
 
-        // Защищённый вспомогательный метод для наследников
         protected string Zagolovok()
         {
             string nazvanieNabora = (Nabor != null) ? Nabor.Nazvanie : "нет набора";
@@ -73,24 +62,37 @@ namespace SpamDetector
 
         // Абстрактные методы
         public abstract double VeroyatnostSpama(string tekst);
+        public abstract bool GotovaKRabote();
         public abstract BaseModel Clone();
 
-        // Виртуальный метод с базовой реализацией
+        // Виртуальный метод (позднее связывание)
         public virtual string Opisanie()
         {
-            string status = _obuchena ? "обучена" : "не обучена";
-            return Zagolovok() + ", статус: " + status;
+            return Zagolovok() + ", режим: " + _strategiya.NazvanieRezhima;
         }
 
-        public void Obuchit()
+        // Обычный метод без virtual (раннее связывание)
+        public string Kategoriya()
         {
-            if (Nabor == null || Nabor.Razmer == 0)
+            return "Базовая модель обнаружения спама";
+        }
+
+        // Динамическая смена стратегии порога
+        public void SetStrategiya(IPorogStrategiya novayaStrategiya)
+        {
+            _strategiya = novayaStrategiya;
+            Console.WriteLine("[BaseModel] Для \"" + _imya + "\" установлен режим: " + _strategiya.NazvanieRezhima);
+        }
+
+        // Итоговая проверка текста (выбрасывает исключение, если модель не обучена)
+        public bool ProveritTekst(string tekst)
+        {
+            if (!GotovaKRabote())
             {
-                Console.WriteLine("[BaseModel] ОШИБКА: набор пуст или не задан!");
-                return;
+                throw new ModelNeObuchenaException(_imya);
             }
-            _obuchena = true;
-            Console.WriteLine("[BaseModel] \"" + _imya + "\" обучена на " + Nabor.Razmer + " SMS");
+            double p = VeroyatnostSpama(tekst);
+            return _strategiya.EtoSpam(p);
         }
 
         public void PereimenovatNabor(string novoeNazvanie)
@@ -99,15 +101,6 @@ namespace SpamDetector
             {
                 Nabor.Nazvanie = novoeNazvanie;
             }
-        }
-
-        // Поверхностная копия через MemberwiseClone() (ссылка на Nabor остаётся общей)
-        public BaseModel PoverkhnostnayaKopiya()
-        {
-            BaseModel kopiya = (BaseModel)this.MemberwiseClone();
-            kopiya._id = NoviyId();
-            kopiya._imya = this._imya + "_shallow";
-            return kopiya;
         }
     }
 }

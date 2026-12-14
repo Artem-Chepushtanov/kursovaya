@@ -2,7 +2,7 @@ using System;
 
 namespace SpamDetector
 {
-    // Второй наследник: фильтр правил (sealed запрещает дальнейшее наследование)
+    // Второй наследник: фильтр правил (интерфейс IObuchaemaya НЕ реализует)
     public sealed class RuleModel : BaseModel
     {
         private string _stopSlovo;
@@ -10,14 +10,14 @@ namespace SpamDetector
         public RuleModel(string imya, NaborSMS? nabor, string stopSlovo)
             : base(imya, nabor)
         {
-            this._stopSlovo = stopSlovo;
+            _stopSlovo = stopSlovo;
             Console.WriteLine("[RuleModel] Создан фильтр по стоп слову \"" + _stopSlovo + "\"");
         }
 
         public RuleModel(RuleModel other)
             : base(other)
         {
-            this._stopSlovo = other._stopSlovo;
+            _stopSlovo = other._stopSlovo;
         }
 
         public override double VeroyatnostSpama(string tekst)
@@ -29,12 +29,16 @@ namespace SpamDetector
             return 0.0;
         }
 
+        public override bool GotovaKRabote()
+        {
+            return true;
+        }
+
         public override BaseModel Clone()
         {
             return new RuleModel(this);
         }
 
-        // Переопределение БЕЗ вызова base.Opisanie()
         public override string Opisanie()
         {
             return "Фильтр правил -> " + Zagolovok() + " | стоп слово: \"" + _stopSlovo + "\"";
