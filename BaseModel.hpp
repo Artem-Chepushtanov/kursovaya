@@ -1,5 +1,6 @@
 #pragma once
 #include "NaborSMS.hpp"
+#include "IPorogStrategiya.hpp"
 #include <string>
 #include <memory>
 
@@ -7,47 +8,45 @@
 class BaseModel
 {
 private:
-    inline static int s_schetchik{ 0 }; // общий счётчик созданных моделей
-    int m_id;                           // уникальный номер модели
-    std::string m_imya;                 // название модели
-    bool m_obuchena;                    // флаг обученности
-    std::shared_ptr<NaborSMS> m_nabor;  // разделяемый набор данных
+    inline static int s_schetchik{ 0 };
+    int m_id;
+    std::string m_imya;
+    std::shared_ptr<NaborSMS> m_nabor;
+    std::unique_ptr<IPorogStrategiya> m_strategiya; // объект поведения (стратегия порога)
 
 protected:
-    // Вспомогательный метод для наследников (снаружи не доступен)
     std::string zagolovok() const;
+    std::shared_ptr<NaborSMS> getNabor() const;
 
-    // Защищённый конструктор копирования (защита от срезки, делает глубокую копию набора)
     BaseModel(const BaseModel& other);
-
-    // Защищённый конструктор перемещения и операторы присваивания (правило пяти)
     BaseModel(BaseModel&& other) noexcept = default;
     BaseModel& operator=(const BaseModel& other);
     BaseModel& operator=(BaseModel&& other) noexcept = default;
 
 public:
-    // Статический метод генерации следующего номера
     static int noviyId();
     static int vsegoModeley();
 
-    // Конструктор по умолчанию и с параметрами
     BaseModel();
     BaseModel(const std::string& imya, std::shared_ptr<NaborSMS> nabor);
+    virtual ~BaseModel() noexcept;
 
-    // Виртуальный деструктор (обязателен для базового класса)
-    virtual ~BaseModel();
-
-    // Чисто виртуальные методы (делают класс абстрактным)
+    // Чисто виртуальные методы
     virtual double veroyatnostSpama(const std::string& tekst) const = 0;
+    virtual bool gotovaKRabote() const = 0;
     virtual std::unique_ptr<BaseModel> Clone() const = 0;
 
-    // Виртуальный метод с базовой реализацией
+    // Позднее связывание (виртуальный метод)
     virtual std::string opisanie() const;
 
-    // Обычные методы работы с набором и состоянием
-    void obuchit();
+    // Раннее связывание (невиртуальный метод)
+    std::string kategoriya() const;
+
+    // Динамическое конфигурирование поведения
+    void setStrategiya(std::unique_ptr<IPorogStrategiya> novayaStrategiya);
+    bool proveritTekst(const std::string& tekst) const;
+
     void pereimenovatNabor(const std::string& novoeNazvanie);
     std::string getImya() const;
     int getId() const;
-    bool obuchena() const;
 };

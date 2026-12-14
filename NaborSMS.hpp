@@ -1,21 +1,23 @@
 #pragma once
 #include "SMS.hpp"
+#include "IObuchaemaya.hpp"
 #include <vector>
 #include <string>
 #include <cstddef>
 
-// Набор SMS (композиция: содержит SMS и владеет ими)
-class NaborSMS
+// Набор SMS (реализует интерфейс IObuchaemaya для подготовки словаря признаков)
+class NaborSMS : public IObuchaemaya
 {
 public:
-    // Конструктор по умолчанию
     NaborSMS();
-    // Конструктор с названием набора
     NaborSMS(const std::string& nazvanie);
-    // Конструктор копирования (для наглядности при глубоком копировании)
     NaborSMS(const NaborSMS& other);
-    // Деструктор
-    ~NaborSMS();
+    ~NaborSMS() noexcept override;
+
+    // Реализация интерфейса IObuchaemaya
+    void obuchit() override;
+    void sbrositObuchenie() override;
+    bool obuchena() const override;
 
     // Содержательные методы
     void dobavitSMS(const std::string& tekst, const std::string& otpravitel, bool etoSpam);
@@ -28,4 +30,5 @@ public:
 private:
     std::string m_nazvanie;
     std::vector<SMS> m_elementy;
+    bool m_slovarGotov;
 };

@@ -1,36 +1,35 @@
 #include "BaseModel.hpp"
+#include "SpamExceptions.hpp"
 #include <iostream>
 
-// Генерация следующего номера модели
 int BaseModel::noviyId()
 {
     ++s_schetchik;
     return s_schetchik;
 }
 
-// Сколько всего моделей создано
 int BaseModel::vsegoModeley()
 {
     return s_schetchik;
 }
 
-// Конструктор по умолчанию
 BaseModel::BaseModel()
-    : m_id(noviyId()), m_imya("Без названия"), m_obuchena(false), m_nabor(nullptr)
+    : m_id(noviyId()), m_imya("Без названия"), m_nabor(nullptr),
+      m_strategiya(std::make_unique<ObychniyPorog>())
 {
     std::cout << "[BaseModel] Конструктор по умолчанию, ID=" << m_id << "\n";
 }
 
-// Конструктор с параметрами
 BaseModel::BaseModel(const std::string& imya, std::shared_ptr<NaborSMS> nabor)
-    : m_id(noviyId()), m_imya(imya), m_obuchena(false), m_nabor(std::move(nabor))
+    : m_id(noviyId()), m_imya(imya), m_nabor(std::move(nabor)),
+      m_strategiya(std::make_unique<ObychniyPorog>())
 {
     std::cout << "[BaseModel] Создана база \"" << m_imya << "\", ID=" << m_id << "\n";
 }
 
-// Конструктор копирования (глубокая копия набора данных)
 BaseModel::BaseModel(const BaseModel& other)
-    : m_id(noviyId()), m_imya(other.m_imya + "_copy"), m_obuchena(other.m_obuchena)
+    : m_id(noviyId()), m_imya(other.m_imya + "_copy"),
+      m_strategiya(std::make_unique<ObychniyPorog>())
 {
     if (other.m_nabor != nullptr)
     {
@@ -39,7 +38,6 @@ BaseModel::BaseModel(const BaseModel& other)
     std::cout << "[BaseModel] Глубокое копирование базы \"" << m_imya << "\", ID=" << m_id << "\n";
 }
 
-// Оператор присваивания с проверкой самоприсваивания через this
 BaseModel& BaseModel::operator=(const BaseModel& other)
 {
     if (this == &other)
@@ -48,7 +46,6 @@ BaseModel& BaseModel::operator=(const BaseModel& other)
     }
 
     m_imya = other.m_imya;
-    m_obuchena = other.m_obuchena;
     if (other.m_nabor != nullptr)
     {
         m_nabor = std::make_shared<NaborSMS>(*other.m_nabor);
@@ -57,43 +54,60 @@ BaseModel& BaseModel::operator=(const BaseModel& other)
     {
         m_nabor = nullptr;
     }
-
+    m_strategiya = std::make_unique<ObychniyPorog>();
     return *this;
 }
 
-// Виртуальный деструктор
-BaseModel::~BaseModel()
+BaseModel::~BaseModel() noexcept
 {
     std::cout << "[BaseModel] Уничтожена база \"" << m_imya << "\", ID=" << m_id << "\n";
 }
 
-// Защищённый метод для наследников
 std::string BaseModel::zagolovok() const
 {
     std::string nazvanieNabora = (m_nabor != nullptr) ? m_nabor->getNazvanie() : "нет набора";
     return "Модель #" + std::to_string(m_id) + " [" + m_imya + "] (набор: " + nazvanieNabora + ")";
 }
 
-// Виртуальный метод описания
+std::shared_ptr<NaborSMS> BaseModel::getNabor() const
+{
+    return m_nabor;
+}
+
+// Виртуальный метод (позднее связывание)
 std::string BaseModel::opisanie() const
 {
-    std::string status = m_obuchena ? "обучена" : "не обучена";
-    return zagolovok() + ", статус: " + status;
+    std::string rezhim = (m_strategiya != nullptr) ? m_strategiya->nazvanieRezhima() : "не задан";
+    return zagolovok() + ", режим: " + rezhim;
 }
 
-// Обучение на привязанном наборе
-void BaseModel::obuchit()
+// Невиртуальный метод (раннее связывание)
+std::string BaseModel::kategoriya() const
 {
-    if (m_nabor == nullptr || m_nabor->razmer() == 0)
-    {
-        std::cout << "[BaseModel] ОШИБКА: набор пуст или не задан!\n";
-        return;
-    }
-    m_obuchena = true;
-    std::cout << "[BaseModel] \"" << m_imya << "\" обучена на " << m_nabor->razmer() << " SMS\n";
+    return "Базовая модель обнаружения спама";
 }
 
-// Изменить название привязанного набора (для демонстрации копирования)
+// Динамическая смена стратегии порога во время работы программы
+void BaseModel::setStrategiya(std::unique_ptr<IPorogStrategiya> novayaStrategiya)
+{
+    if (novayaStrategiya != nullptr)
+    {
+        m_strategiya = std::move(novayaStrategiya);
+        std::cout << "[BaseModel] Для \"" << m_imya << "\" установлен режим: " << m_strategiya->nazvanieRezhima() << "\n";
+    }
+}
+
+// Итоговая проверка текста с использованием стратегии (выбрасывает исключение, если модель не готова)
+bool BaseModel::proveritTekst(const std::string& tekst) const
+{
+    if (!gotovaKRabote())
+    {
+        throw ModelNeObuchena(m_imya);
+    }
+    double p = veroyatnostSpama(tekst);
+    return m_strategiya->etoSpam(p);
+}
+
 void BaseModel::pereimenovatNabor(const std::string& novoeNazvanie)
 {
     if (m_nabor != nullptr)
@@ -104,4 +118,3 @@ void BaseModel::pereimenovatNabor(const std::string& novoeNazvanie)
 
 std::string BaseModel::getImya() const { return m_imya; }
 int BaseModel::getId() const { return m_id; }
-bool BaseModel::obuchena() const { return m_obuchena; }

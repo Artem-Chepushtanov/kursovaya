@@ -3,20 +3,18 @@
 #include <string>
 #include <memory>
 
-// Второй наследник: модель на основе правил (final запрещает дальнейшее наследование)
+// Второй наследник: фильтр правил (интерфейс IObuchaemaya НЕ реализует)
 class RuleModel final : public BaseModel
 {
 private:
-    std::string m_stopSlovo; // ключевое слово для блокировки
+    std::string m_stopSlovo;
 
 public:
     RuleModel(const std::string& imya, std::shared_ptr<NaborSMS> nabor, const std::string& stopSlovo);
-    ~RuleModel() override;
+    ~RuleModel() noexcept override;
 
-    // Реализация чисто виртуальных методов
     double veroyatnostSpama(const std::string& tekst) const override;
+    bool gotovaKRabote() const override;
     std::unique_ptr<BaseModel> Clone() const override;
-
-    // Переопределение БЕЗ вызова BaseModel::opisanie()
     std::string opisanie() const override;
 };

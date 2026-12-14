@@ -1,8 +1,11 @@
-// Лабораторная работа № 4. Наследование и полиморфизм в C++
+// Лабораторная работа № 5. Полиморфизм и исключения в C++
 // Студент: Чепуштанов Артём Андреевич, группа ПИ-51
 
 #include "SMS.hpp"
 #include "NaborSMS.hpp"
+#include "IObuchaemaya.hpp"
+#include "IPorogStrategiya.hpp"
+#include "SpamExceptions.hpp"
 #include "BaseModel.hpp"
 #include "NaiveBayesModel.hpp"
 #include "RuleModel.hpp"
@@ -11,111 +14,151 @@
 #include <memory>
 #include <string>
 
+// Функция работает только через интерфейс IObuchaemaya (не знает конкретных классов)
+void podgotovitCherezInterfeys(IObuchaemaya& obyekt)
+{
+    if (!obyekt.obuchena())
+    {
+        obyekt.obuchit();
+    }
+}
+
+// Проверка типа во время выполнения через dynamic_cast
+void zapustitObuchenieEsliMozhno(BaseModel& model)
+{
+    if (IObuchaemaya* obuchaemaya = dynamic_cast<IObuchaemaya*>(&model))
+    {
+        std::cout << "[dynamic_cast] Модель \"" << model.getImya() << "\" поддерживает обучение:\n";
+        obuchaemaya->obuchit();
+    }
+    else
+    {
+        std::cout << "[dynamic_cast] Модель \"" << model.getImya() << "\" не требует обучения (работает по правилам)\n";
+    }
+}
+
 int main()
 {
-    std::cout << "=== Лабораторная работа 4: Наследование в C++ ===\n\n";
+    std::cout << "=== Лабораторная работа 5: Полиморфизм в C++ ===\n\n";
 
     // =====================================================
-    // 1. ПОРЯДОК КОНСТРУКТОРОВ И ВИРТУАЛЬНЫЙ ДЕСТРУКТОР
+    // 1. ИНТЕРФЕЙС IObuchaemaya (ДВА РАЗНЫХ КЛАССА)
     // =====================================================
-    std::cout << "--- 1. Конструкторы и виртуальный деструктор ---\n";
+    std::cout << "--- 1. Работа через интерфейс IObuchaemaya ---\n";
     {
-        auto nabor = std::make_shared<NaborSMS>("Обучающий набор 1");
+        auto nabor = std::make_shared<NaborSMS>("Обучающая выборка");
         nabor->dobavitSMS("Выиграйте приз прямо сейчас!", "+79001112233", true);
         nabor->dobavitSMS("Привет, как дела?", "+79007654321", false);
 
-        // Уничтожение наследника через указатель на базовый класс
-        std::unique_ptr<BaseModel> ptr = std::make_unique<NaiveBayesModel>("Bayes1", nabor, 1.0);
-        ptr->obuchit();
-        std::cout << ptr->opisanie() << "\n";
-        std::cout << "Удаляем объект через unique_ptr<BaseModel>:\n";
-        ptr.reset();
+        NaiveBayesModel bayes("Bayes1", nabor, 1.0);
+
+        // Передаём в одну функцию объекты разных классов (NaborSMS и NaiveBayesModel)
+        podgotovitCherezInterfeys(*nabor);
+        podgotovitCherezInterfeys(bayes);
     }
     std::cout << "\n";
 
     // =====================================================
-    // 2. ПОВЕРХНОСТНАЯ И ГЛУБОКАЯ КОПИЯ (Clone)
+    // 2. РАННЕЕ И ПОЗДНЕЕ СВЯЗЫВАНИЕ
     // =====================================================
-    std::cout << "--- 2. Поверхностная и глубокая копия ---\n";
+    std::cout << "--- 2. Раннее и позднее связывание ---\n";
     {
-        auto obshiyNabor = std::make_shared<NaborSMS>("База спама");
-        obshiyNabor->dobavitSMS("Скидка 90% только сегодня", "+79009998877", true);
+        auto nabor = std::make_shared<NaborSMS>("Набор 2");
+        nabor->dobavitSMS("Спам тест", "+7000", true);
 
-        // Поверхностная копия: две модели делят один shared_ptr<NaborSMS>
-        NaiveBayesModel orig("BayesOrig", obshiyNabor, 0.5);
-        RuleModel sosed("RuleSosed", obshiyNabor, "Скидка");
+        std::unique_ptr<BaseModel> basePtr = std::make_unique<NaiveBayesModel>("BayesLink", nabor, 1.0);
 
-        sosed.pereimenovatNabor("Изменённая база");
-        std::cout << "Поверхностная копия (оригинал видит изменение): " << orig.opisanie() << "\n";
+        // Раннее связывание: невиртуальный метод выбирается по типу указателя (BaseModel)
+        std::cout << "Невиртуальный метод (раннее связывание):  " << basePtr->kategoriya() << "\n";
 
-        // Глубокая копия через виртуальный метод Clone()
-        std::unique_ptr<BaseModel> glubokayaKopiya = orig.Clone();
-        glubokayaKopiya->pereimenovatNabor("Своя база клона");
-        std::cout << "После Clone() оригинал: " << orig.opisanie() << "\n";
-        std::cout << "После Clone() клон:     " << glubokayaKopiya->opisanie() << "\n";
+        // Позднее связывание: виртуальный метод выбирается по реальному типу (NaiveBayesModel)
+        std::cout << "Виртуальный метод (позднее связывание):   " << basePtr->opisanie() << "\n";
     }
     std::cout << "\n";
 
     // =====================================================
-    // 3. МАССИВ РАЗНЫХ НАСЛЕДНИКОВ ЧЕРЕЗ БАЗОВЫЙ УКАЗАТЕЛЬ
+    // 3. ПРОВЕРКА ТИПА ЧЕРЕЗ dynamic_cast
     // =====================================================
-    std::cout << "--- 3. Полиморфный массив std::unique_ptr<BaseModel> ---\n";
+    std::cout << "--- 3. Проверка типа через dynamic_cast ---\n";
     {
         auto nabor = std::make_shared<NaborSMS>("Рабочий набор");
-        nabor->dobavitSMS("Бесплатный кредит без отказа", "+79000001122", true);
+        nabor->dobavitSMS("Бесплатный кредит", "+79000001122", true);
 
         std::vector<std::unique_ptr<BaseModel>> modeli;
         modeli.push_back(std::make_unique<NaiveBayesModel>("BayesPro", nabor, 1.5));
         modeli.push_back(std::make_unique<RuleModel>("StopFilter", nabor, "кредит"));
 
-        std::string testSms = "Оформите бесплатный кредит сегодня!";
         for (const auto& m : modeli)
         {
-            m->obuchit();
-            std::cout << m->opisanie() << "\n";
-            std::cout << "Вероятность спама: " << m->veroyatnostSpama(testSms) << "\n";
+            zapustitObuchenieEsliMozhno(*m);
         }
     }
     std::cout << "\n";
 
     // =====================================================
-    // 4. РАБОТА СО СТРОКАМИ (std::string), THIS И СТАТИКА
+    // 4. ДИНАМИЧЕСКОЕ КОНФИГУРИРОВАНИЕ (ОБЪЕКТ ПОВЕДЕНИЯ)
     // =====================================================
-    std::cout << "--- 4. Строки (std::string), this и статические члены ---\n";
+    std::cout << "--- 4. Динамическое конфигурирование стратегии порога ---\n";
     {
-        std::string otpravitel = "+79005554433";
-        std::string tekst = "Срочно: Выиграйте миллион рублей!";
+        auto nabor = std::make_shared<NaborSMS>("База акций");
+        nabor->dobavitSMS("Акция на все товары", "+79005556677", true);
 
-        // Конкатенация
-        std::string polnoeSms = "[" + otpravitel + "] " + tekst;
-        std::cout << "Конкатенация: " << polnoeSms << "\n";
+        NaiveBayesModel model("BayesConfig", nabor, 1.0);
+        model.obuchit();
 
-        // Поиск (find) и выделение подстроки (substr)
-        std::size_t pos = tekst.find("Выиграйте");
-        if (pos != std::string::npos)
+        std::string pismo = "Акция только для постоянных клиентов!";
+        std::cout << "Текст: \"" << pismo << "\" (вероятность спама = " << model.veroyatnostSpama(pismo) << ")\n";
+
+        // Сначала стоит ObychniyPorog (0.50)
+        std::cout << "Режим 1: " << model.opisanie() << "\n";
+        std::cout << "Результат проверки: " << (model.proveritTekst(pismo) ? "СПАМ" : "НЕ СПАМ") << "\n";
+
+        // Динамически меняем поведение на StrogiyPorog (0.85)
+        model.setStrategiya(std::make_unique<StrogiyPorog>());
+        std::cout << "Режим 2: " << model.opisanie() << "\n";
+        std::cout << "Результат проверки: " << (model.proveritTekst(pismo) ? "СПАМ" : "НЕ СПАМ") << "\n";
+    }
+    std::cout << "\n";
+
+    // =====================================================
+    // 5. ИСКЛЮЧЕНИЯ (try / catch / throw)
+    // =====================================================
+    std::cout << "--- 5. Обработка исключений предметной области ---\n";
+    {
+        auto pustoyNabor = std::make_shared<NaborSMS>("Пустой набор");
+        NaiveBayesModel model("BayesErr", pustoyNabor, 1.0);
+
+        // Попытка 1: предсказание на необученной модели (ModelNeObuchena)
+        try
         {
-            std::string naydennoe = tekst.substr(pos, 18); // 9 кириллических букв по 2 байта в UTF-8
-            std::cout << "Найдена подстрока: " << naydennoe << "\n";
+            std::cout << "Пробуем проверить текст на необученной модели...\n";
+            model.proveritTekst("Привет!");
+        }
+        catch (const ModelNeObuchena& e)
+        {
+            std::cout << "[Перехвачено ModelNeObuchena] " << e.what() << "\n";
+        }
+        catch (const std::exception& e)
+        {
+            std::cout << "[Перехвачено std::exception] " << e.what() << "\n";
         }
 
-        // Сравнение строк
-        std::string etalon = "+79005554433";
-        if (otpravitel == etalon)
+        // Попытка 2: обучение на пустом наборе (OshibkaObucheniya)
+        try
         {
-            std::cout << "Сравнение: отправитель совпадает с эталоном\n";
+            std::cout << "Пробуем обучить модель на пустом наборе...\n";
+            model.obuchit();
         }
-
-        // Проверка this (самоприсваивание и передача *this)
-        auto nabor = std::make_shared<NaborSMS>("Тестовый набор");
-        NaiveBayesModel nb("BayesThis", nabor, 1.0);
-        nb = nb; // проверка самоприсваивания (this == &other)
-        nb.otpravitVZhurnal(); // передача *this
-
-        // Статический метод
-        std::cout << "Всего создано моделей за время работы (static): " << BaseModel::vsegoModeley() << "\n";
+        catch (const OshibkaObucheniya& e)
+        {
+            std::cout << "[Перехвачено OshibkaObucheniya] " << e.what() << "\n";
+        }
+        catch (const std::exception& e)
+        {
+            std::cout << "[Перехвачено std::exception] " << e.what() << "\n";
+        }
     }
 
     std::cout << "\n=== Конец программы ===\n";
     return 0;
 }
-
