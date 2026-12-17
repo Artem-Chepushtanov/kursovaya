@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 
 namespace SpamDetector
 {
@@ -8,6 +9,7 @@ namespace SpamDetector
         private string _nazvanie;
         private List<SMS> _elementy;
         private bool _slovarGotov;
+        private int _minDlinaSpama;
 
         public string Nazvanie
         {
@@ -25,11 +27,17 @@ namespace SpamDetector
             get { return _slovarGotov; }
         }
 
+        public List<SMS> Elementy
+        {
+            get { return _elementy; }
+        }
+
         public NaborSMS()
         {
             _nazvanie = "Основной набор";
             _elementy = new List<SMS>();
             _slovarGotov = false;
+            _minDlinaSpama = 25;
         }
 
         public NaborSMS(string nazvanie)
@@ -37,6 +45,7 @@ namespace SpamDetector
             _nazvanie = nazvanie;
             _elementy = new List<SMS>();
             _slovarGotov = false;
+            _minDlinaSpama = 25;
         }
 
         public NaborSMS(NaborSMS other)
@@ -44,23 +53,22 @@ namespace SpamDetector
             _nazvanie = other._nazvanie + " (копия)";
             _elementy = new List<SMS>();
             _slovarGotov = other._slovarGotov;
+            _minDlinaSpama = other._minDlinaSpama;
             foreach (SMS sms in other._elementy)
             {
                 _elementy.Add(new SMS(sms.Tekst, sms.Otpravitel, sms.EtoSpam));
             }
         }
 
-        // Перегрузка методов поиска SMS (по отправителю и по индексу)
+        // Подсчёт короткого спама с захватом поля экземпляра (_minDlinaSpama)
+        public int PoschitatKorotkiySpam()
+        {
+            return _elementy.Count(sms => sms.EtoSpam && sms.Tekst.Length <= _minDlinaSpama);
+        }
+
         public SMS? NaytiSMS(string otpravitel)
         {
-            foreach (SMS sms in _elementy)
-            {
-                if (sms.Otpravitel == otpravitel)
-                {
-                    return sms;
-                }
-            }
-            return null;
+            return _elementy.FirstOrDefault(sms => sms.Otpravitel == otpravitel);
         }
 
         public SMS? NaytiSMS(int indeks)
@@ -72,7 +80,6 @@ namespace SpamDetector
             return null;
         }
 
-        // Модификатор internal: аналог friend в C# (доступен только внутри этой сборки)
         internal string SluzhebnayaSvodka()
         {
             return "[internal] Набор \"" + _nazvanie + "\", записей: " + _elementy.Count;
@@ -85,7 +92,6 @@ namespace SpamDetector
                 throw new OshibkaObucheniyaException("набор \"" + _nazvanie + "\" пустой");
             }
             _slovarGotov = true;
-            Console.WriteLine("[NaborSMS] Словарь признаков набора \"" + _nazvanie + "\" подготовлен (" + _elementy.Count + " SMS)");
         }
 
         public void SbrositObuchenie()
@@ -104,8 +110,7 @@ namespace SpamDetector
 
         public void DobavitSMS(string tekst, string otpravitel, bool etoSpam)
         {
-            SMS novoeSms = new SMS(tekst, otpravitel, etoSpam);
-            _elementy.Add(novoeSms);
+            _elementy.Add(new SMS(tekst, otpravitel, etoSpam));
         }
 
         public void Pechat()

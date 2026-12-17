@@ -2,13 +2,15 @@ using System;
 
 namespace SpamDetector
 {
-    // Абстрактный базовый класс модели обнаружения спама
     public abstract class BaseModel
     {
         private static int _schetchik = 0;
         private int _id;
         private string _imya;
         private IPorogStrategiya _strategiya;
+
+        // Поведение в виде делегата Func<double, bool> (аналог std::function в поле)
+        public Func<double, bool> LyambdaPravilo { get; set; }
 
         protected NaborSMS? Nabor { get; set; }
 
@@ -40,7 +42,7 @@ namespace SpamDetector
             _imya = imya;
             Nabor = nabor;
             _strategiya = new ObychniyPorog();
-            Console.WriteLine("[BaseModel] Создана база \"" + _imya + "\", ID=" + _id);
+            LyambdaPravilo = p => p >= 0.5;
         }
 
         protected BaseModel(BaseModel other)
@@ -48,6 +50,7 @@ namespace SpamDetector
             _id = NoviyId();
             _imya = other._imya + "_copy";
             _strategiya = new ObychniyPorog();
+            LyambdaPravilo = other.LyambdaPravilo;
             if (other.Nabor != null)
             {
                 Nabor = new NaborSMS(other.Nabor);
@@ -60,31 +63,25 @@ namespace SpamDetector
             return "Модель #" + _id + " [" + _imya + "] (набор: " + nazvanieNabora + ")";
         }
 
-        // Абстрактные методы
         public abstract double VeroyatnostSpama(string tekst);
         public abstract bool GotovaKRabote();
         public abstract BaseModel Clone();
 
-        // Виртуальный метод (позднее связывание)
         public virtual string Opisanie()
         {
             return Zagolovok() + ", режим: " + _strategiya.NazvanieRezhima;
         }
 
-        // Обычный метод без virtual (раннее связывание)
         public string Kategoriya()
         {
             return "Базовая модель обнаружения спама";
         }
 
-        // Динамическая смена стратегии порога
         public void SetStrategiya(IPorogStrategiya novayaStrategiya)
         {
             _strategiya = novayaStrategiya;
-            Console.WriteLine("[BaseModel] Для \"" + _imya + "\" установлен режим: " + _strategiya.NazvanieRezhima);
         }
 
-        // Итоговая проверка текста (выбрасывает исключение, если модель не обучена)
         public bool ProveritTekst(string tekst)
         {
             if (!GotovaKRabote())
@@ -93,6 +90,16 @@ namespace SpamDetector
             }
             double p = VeroyatnostSpama(tekst);
             return _strategiya.EtoSpam(p);
+        }
+
+        public bool ProveritCherezLyambdu(string tekst)
+        {
+            if (!GotovaKRabote())
+            {
+                throw new ModelNeObuchenaException(_imya);
+            }
+            double p = VeroyatnostSpama(tekst);
+            return LyambdaPravilo(p);
         }
 
         public void PereimenovatNabor(string novoeNazvanie)
