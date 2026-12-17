@@ -4,6 +4,7 @@
 #include <string>
 #include <memory>
 #include <iostream>
+#include <functional>
 
 // Абстрактный базовый класс модели обнаружения спама
 class BaseModel
@@ -13,7 +14,8 @@ private:
     int m_id;
     std::string m_imya;
     std::shared_ptr<NaborSMS> m_nabor;
-    std::unique_ptr<IPorogStrategiya> m_strategiya; // объект поведения (стратегия порога)
+    std::unique_ptr<IPorogStrategiya> m_strategiya;
+    std::function<bool(double)> m_lyambdaPravilo; // поведение в поле std::function (ЛР 7)
 
 protected:
     std::string zagolovok() const;
@@ -32,25 +34,24 @@ public:
     BaseModel(const std::string& imya, std::shared_ptr<NaborSMS> nabor);
     virtual ~BaseModel() noexcept;
 
-    // Чисто виртуальные методы
     virtual double veroyatnostSpama(const std::string& tekst) const = 0;
     virtual bool gotovaKRabote() const = 0;
     virtual std::unique_ptr<BaseModel> Clone() const = 0;
 
-    // Позднее связывание (виртуальный метод)
     virtual std::string opisanie() const;
-
-    // Раннее связывание (невиртуальный метод)
     std::string kategoriya() const;
 
-    // Динамическое конфигурирование поведения
+    // Конфигурирование через объект поведения (ЛР 5)
     void setStrategiya(std::unique_ptr<IPorogStrategiya> novayaStrategiya);
     bool proveritTekst(const std::string& tekst) const;
+
+    // Конфигурирование через std::function в поле (ЛР 7)
+    void setLyambdaPravilo(std::function<bool(double)> pravilo);
+    bool proveritCherezLyambdu(const std::string& tekst) const;
 
     void pereimenovatNabor(const std::string& novoeNazvanie);
     std::string getImya() const;
     int getId() const;
 };
-// Свободный оператор вывода для иерархии моделей (использует виртуальный opisanie())
-std::ostream& operator<<(std::ostream& out, const BaseModel& model);
 
+std::ostream& operator<<(std::ostream& out, const BaseModel& model);

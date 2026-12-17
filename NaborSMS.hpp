@@ -5,7 +5,7 @@
 #include <string>
 #include <cstddef>
 
-// Набор SMS (реализует интерфейс IObuchaemaya и перегрузку методов поиска)
+// Набор SMS (реализует интерфейс IObuchaemaya и захват [this] в алгоритмах)
 class NaborSMS : public IObuchaemaya
 {
 public:
@@ -18,9 +18,13 @@ public:
     void sbrositObuchenie() override;
     bool obuchena() const override;
 
-    // Перегрузка методов поиска SMS (по отправителю и по индексу)
+    // Перегрузка методов поиска SMS (из ЛР 6)
     const SMS* naytiSMS(const std::string& otpravitel) const;
     const SMS* naytiSMS(std::size_t indeks) const;
+
+    // Метод с использованием алгоритма и захвата [this] в лямбде
+    std::size_t poschitatKorotkiySpam() const;
+    void setMinDlinaSpama(std::size_t dlina);
 
     void dobavitSMS(const std::string& tekst, const std::string& otpravitel, bool etoSpam);
     void setNazvanie(const std::string& nazvanie);
@@ -33,5 +37,5 @@ private:
     std::string m_nazvanie;
     std::vector<SMS> m_elementy;
     bool m_slovarGotov;
+    std::size_t m_minDlinaSpama;
 };
-

@@ -1,28 +1,28 @@
 #include "NaborSMS.hpp"
 #include "SpamExceptions.hpp"
 #include <iostream>
+#include <algorithm>
 
 NaborSMS::NaborSMS()
-    : m_nazvanie("Основной набор"), m_slovarGotov(false)
+    : m_nazvanie("Основной набор"), m_slovarGotov(false), m_minDlinaSpama(25)
 {
-    std::cout << "[NaborSMS] Создан набор \"" << m_nazvanie << "\"\n";
 }
 
 NaborSMS::NaborSMS(const std::string& nazvanie)
-    : m_nazvanie(nazvanie), m_slovarGotov(false)
+    : m_nazvanie(nazvanie), m_slovarGotov(false), m_minDlinaSpama(25)
 {
-    std::cout << "[NaborSMS] Создан набор \"" << m_nazvanie << "\"\n";
 }
 
 NaborSMS::NaborSMS(const NaborSMS& other)
-    : m_nazvanie(other.m_nazvanie + " (копия)"), m_elementy(other.m_elementy), m_slovarGotov(other.m_slovarGotov)
+    : m_nazvanie(other.m_nazvanie + " (копия)"),
+      m_elementy(other.m_elementy),
+      m_slovarGotov(other.m_slovarGotov),
+      m_minDlinaSpama(other.m_minDlinaSpama)
 {
-    std::cout << "[NaborSMS] Скопирован набор \"" << m_nazvanie << "\"\n";
 }
 
 NaborSMS::~NaborSMS() noexcept
 {
-    std::cout << "[NaborSMS] Уничтожен набор \"" << m_nazvanie << "\" (в нём было " << m_elementy.size() << " SMS)\n";
 }
 
 void NaborSMS::obuchit()
@@ -32,13 +32,11 @@ void NaborSMS::obuchit()
         throw OshibkaObucheniya("набор \"" + m_nazvanie + "\" пустой");
     }
     m_slovarGotov = true;
-    std::cout << "[NaborSMS] Словарь признаков набора \"" << m_nazvanie << "\" подготовлен (" << m_elementy.size() << " SMS)\n";
 }
 
 void NaborSMS::sbrositObuchenie()
 {
     m_slovarGotov = false;
-    std::cout << "[NaborSMS] Словарь набора \"" << m_nazvanie << "\" сброшен\n";
 }
 
 bool NaborSMS::obuchena() const
@@ -46,20 +44,18 @@ bool NaborSMS::obuchena() const
     return m_slovarGotov;
 }
 
-// Первая версия перегрузки: поиск по номеру отправителя
 const SMS* NaborSMS::naytiSMS(const std::string& otpravitel) const
 {
-    for (const auto& sms : m_elementy)
+    auto it = std::ranges::find_if(m_elementy, [&otpravitel](const SMS& sms) {
+        return sms.getotpravitel() == otpravitel;
+    });
+    if (it != m_elementy.end())
     {
-        if (sms.getotpravitel() == otpravitel)
-        {
-            return &sms;
-        }
+        return &(*it);
     }
     return nullptr;
 }
 
-// Вторая версия перегрузки: поиск по порядковому индексу
 const SMS* NaborSMS::naytiSMS(std::size_t indeks) const
 {
     if (indeks < m_elementy.size())
@@ -67,6 +63,19 @@ const SMS* NaborSMS::naytiSMS(std::size_t indeks) const
         return &m_elementy[indeks];
     }
     return nullptr;
+}
+
+// Захват [this] в лямбде внутри метода класса
+std::size_t NaborSMS::poschitatKorotkiySpam() const
+{
+    return static_cast<std::size_t>(std::ranges::count_if(m_elementy, [this](const SMS& sms) {
+        return sms.etospam() && sms.gettekst().size() <= m_minDlinaSpama;
+    }));
+}
+
+void NaborSMS::setMinDlinaSpama(std::size_t dlina)
+{
+    m_minDlinaSpama = dlina;
 }
 
 void NaborSMS::dobavitSMS(const std::string& tekst, const std::string& otpravitel, bool etoSpam)
@@ -102,4 +111,3 @@ const std::vector<SMS>& NaborSMS::getElementy() const
 {
     return m_elementy;
 }
-
