@@ -1,161 +1,118 @@
-// Лабораторная работа № 5. Полиморфизм и исключения в C++
+// Лабораторная работа № 6. Статический полиморфизм в C++20
 // Студент: Чепуштанов Артём Андреевич, группа ПИ-51
 
 #include "SMS.hpp"
 #include "NaborSMS.hpp"
-#include "IObuchaemaya.hpp"
-#include "IPorogStrategiya.hpp"
-#include "SpamExceptions.hpp"
+#include "OcenkaSpama.hpp"
 #include "BaseModel.hpp"
 #include "NaiveBayesModel.hpp"
 #include "RuleModel.hpp"
+#include "SpamTemplates.hpp"
 #include <iostream>
-#include <vector>
 #include <memory>
 #include <string>
 
-// Функция работает только через интерфейс IObuchaemaya (не знает конкретных классов)
-void podgotovitCherezInterfeys(IObuchaemaya& obyekt)
-{
-    if (!obyekt.obuchena())
-    {
-        obyekt.obuchit();
-    }
-}
-
-// Проверка типа во время выполнения через dynamic_cast
-void zapustitObuchenieEsliMozhno(BaseModel& model)
-{
-    if (IObuchaemaya* obuchaemaya = dynamic_cast<IObuchaemaya*>(&model))
-    {
-        std::cout << "[dynamic_cast] Модель \"" << model.getImya() << "\" поддерживает обучение:\n";
-        obuchaemaya->obuchit();
-    }
-    else
-    {
-        std::cout << "[dynamic_cast] Модель \"" << model.getImya() << "\" не требует обучения (работает по правилам)\n";
-    }
-}
-
 int main()
 {
-    std::cout << "=== Лабораторная работа 5: Полиморфизм в C++ ===\n\n";
+    std::cout << std::boolalpha;
+    std::cout << "=== Лабораторная работа 6: Статический полиморфизм (C++20) ===\n\n";
 
     // =====================================================
-    // 1. ИНТЕРФЕЙС IObuchaemaya (ДВА РАЗНЫХ КЛАССА)
+    // 1. ПЕРЕГРУЗКА МЕТОДОВ (naytiSMS по номеру и по индексу)
     // =====================================================
-    std::cout << "--- 1. Работа через интерфейс IObuchaemaya ---\n";
+    std::cout << "--- 1. Перегрузка методов поиска SMS ---\n";
     {
-        auto nabor = std::make_shared<NaborSMS>("Обучающая выборка");
-        nabor->dobavitSMS("Выиграйте приз прямо сейчас!", "+79001112233", true);
-        nabor->dobavitSMS("Привет, как дела?", "+79007654321", false);
+        NaborSMS nabor("Входящие");
+        nabor.dobavitSMS("Выиграйте миллион!", "+79001112233", true);
+        nabor.dobavitSMS("Привет, как дела?", "+79007654321", false);
 
-        NaiveBayesModel bayes("Bayes1", nabor, 1.0);
+        // Вызов 1: поиск по строке (номеру отправителя)
+        const SMS* poNomeru = nabor.naytiSMS(std::string("+79007654321"));
+        if (poNomeru != nullptr)
+        {
+            std::cout << "Найдено по номеру:  " << *poNomeru << "\n";
+        }
 
-        // Передаём в одну функцию объекты разных классов (NaborSMS и NaiveBayesModel)
-        podgotovitCherezInterfeys(*nabor);
-        podgotovitCherezInterfeys(bayes);
+        // Вызов 2: поиск по числу (индексу в наборе)
+        const SMS* poIndeksu = nabor.naytiSMS(0);
+        if (poIndeksu != nullptr)
+        {
+            std::cout << "Найдено по индексу: " << *poIndeksu << "\n";
+        }
     }
     std::cout << "\n";
 
     // =====================================================
-    // 2. РАННЕЕ И ПОЗДНЕЕ СВЯЗЫВАНИЕ
+    // 2. ПЕРЕГРУЗКА ОПЕРАТОРОВ И ДРУЖЕСТВЕННЫЕ ФУНКЦИИ
     // =====================================================
-    std::cout << "--- 2. Раннее и позднее связывание ---\n";
+    std::cout << "--- 2. Перегрузка операторов (+, +=, *, ==, <=>, <<) ---\n";
     {
-        auto nabor = std::make_shared<NaborSMS>("Набор 2");
-        nabor->dobavitSMS("Спам тест", "+7000", true);
+        // Арифметика и сравнения для значимого класса OcenkaSpama
+        OcenkaSpama baza{ 1, 20 };   // 1,20 б.
+        OcenkaSpama bonus{ 0, 45 };  // 0,45 б.
 
-        std::unique_ptr<BaseModel> basePtr = std::make_unique<NaiveBayesModel>("BayesLink", nabor, 1.0);
+        OcenkaSpama itog = baza * 2 + bonus;
+        itog += OcenkaSpama{ 0, 15 };
+        std::cout << "Итоговая оценка риска: " << itog << "\n";
+        std::cout << "Сравнение (baza < itog): " << (baza < itog) << "\n";
+        std::cout << "Сравнение (baza == OcenkaSpama{1, 20}): " << (baza == OcenkaSpama{ 1, 20 }) << "\n";
 
-        // Раннее связывание: невиртуальный метод выбирается по типу указателя (BaseModel)
-        std::cout << "Невиртуальный метод (раннее связывание):  " << basePtr->kategoriya() << "\n";
+        // Сравнение и дружественный вывод для SMS
+        SMS s1("Скидка 90%", "+79009998877", true);
+        SMS s2("Скидка 90%", "+79009998877", false);
+        SMS s3("Встреча в 18:00", "+79005554433", false);
 
-        // Позднее связывание: виртуальный метод выбирается по реальному типу (NaiveBayesModel)
-        std::cout << "Виртуальный метод (позднее связывание):   " << basePtr->opisanie() << "\n";
+        std::cout << "s1 == s2 (одинаковый текст и отправитель): " << (s1 == s2) << "\n";
+        std::cout << "s1 != s3 (разные сообщения): " << (s1 != s3) << "\n";
+        std::cout << "Дружественный вывод SMS: " << s1 << "\n";
     }
     std::cout << "\n";
 
     // =====================================================
-    // 3. ПРОВЕРКА ТИПА ЧЕРЕЗ dynamic_cast
+    // 3. ШАБЛОННАЯ ФУНКЦИЯ С КОНЦЕПТОМ (dolyaSpama)
     // =====================================================
-    std::cout << "--- 3. Проверка типа через dynamic_cast ---\n";
+    std::cout << "--- 3. Шаблонная функция с концептом ChislovoyTip ---\n";
     {
-        auto nabor = std::make_shared<NaborSMS>("Рабочий набор");
+        // Инстанцирование для int и для double
+        std::cout << "Доля спама (int: 3 из 12):      " << dolyaSpama(3, 12) << "%\n";
+        std::cout << "Доля спама (double: 1.5 из 6.0): " << dolyaSpama(1.5, 6.0) << "%\n";
+
+        // Вызов с недопустимым типом отклоняется концептом при компиляции:
+        // dolyaSpama(std::string("3"), std::string("12"));
+        // dolyaSpama(OcenkaSpama{ 1 }, OcenkaSpama{ 4 });
+    }
+    std::cout << "\n";
+
+    // =====================================================
+    // 4. ШАБЛОННЫЙ КЛАСС С КОНЦЕПТОМ (KatalogModeley<T>)
+    // =====================================================
+    std::cout << "--- 4. Шаблонный класс KatalogModeley<T> ---\n";
+    {
+        auto nabor = std::make_shared<NaborSMS>("Рабочая база");
         nabor->dobavitSMS("Бесплатный кредит", "+79000001122", true);
 
-        std::vector<std::unique_ptr<BaseModel>> modeli;
-        modeli.push_back(std::make_unique<NaiveBayesModel>("BayesPro", nabor, 1.5));
-        modeli.push_back(std::make_unique<RuleModel>("StopFilter", nabor, "кредит"));
+        // Первый тип параметра шаблона: NaiveBayesModel
+        KatalogModeley<NaiveBayesModel> bayesKatalog("Каталог байесовских моделей");
+        bayesKatalog.dobavit(std::make_unique<NaiveBayesModel>("Bayes1", nabor, 1.0));
+        bayesKatalog.dobavit(std::make_unique<NaiveBayesModel>("Bayes2", nabor, 0.5));
 
-        for (const auto& m : modeli)
+        std::cout << bayesKatalog.getNazvanie() << ", количество: " << bayesKatalog.razmer() << "\n";
+        std::cout << "Элемент: " << bayesKatalog[0] << "\n";
+
+        // Второй тип параметра шаблона: BaseModel
+        KatalogModeley<BaseModel> obshiyKatalog("Общий каталог всех моделей");
+        obshiyKatalog.dobavit(std::make_unique<RuleModel>("StopFilter", nabor, "кредит"));
+
+        // Вызов шаблонного метода perenestiIz<NaiveBayesModel>
+        obshiyKatalog.perenestiIz(bayesKatalog);
+
+        std::cout << "После переноса в \"" << obshiyKatalog.getNazvanie() << "\": "
+                  << obshiyKatalog.razmer() << " шт. (в bayesKatalog осталось: "
+                  << bayesKatalog.razmer() << ")\n";
+
+        for (std::size_t i = 0; i < obshiyKatalog.razmer(); ++i)
         {
-            zapustitObuchenieEsliMozhno(*m);
-        }
-    }
-    std::cout << "\n";
-
-    // =====================================================
-    // 4. ДИНАМИЧЕСКОЕ КОНФИГУРИРОВАНИЕ (ОБЪЕКТ ПОВЕДЕНИЯ)
-    // =====================================================
-    std::cout << "--- 4. Динамическое конфигурирование стратегии порога ---\n";
-    {
-        auto nabor = std::make_shared<NaborSMS>("База акций");
-        nabor->dobavitSMS("Акция на все товары", "+79005556677", true);
-
-        NaiveBayesModel model("BayesConfig", nabor, 1.0);
-        model.obuchit();
-
-        std::string pismo = "Акция только для постоянных клиентов!";
-        std::cout << "Текст: \"" << pismo << "\" (вероятность спама = " << model.veroyatnostSpama(pismo) << ")\n";
-
-        // Сначала стоит ObychniyPorog (0.50)
-        std::cout << "Режим 1: " << model.opisanie() << "\n";
-        std::cout << "Результат проверки: " << (model.proveritTekst(pismo) ? "СПАМ" : "НЕ СПАМ") << "\n";
-
-        // Динамически меняем поведение на StrogiyPorog (0.85)
-        model.setStrategiya(std::make_unique<StrogiyPorog>());
-        std::cout << "Режим 2: " << model.opisanie() << "\n";
-        std::cout << "Результат проверки: " << (model.proveritTekst(pismo) ? "СПАМ" : "НЕ СПАМ") << "\n";
-    }
-    std::cout << "\n";
-
-    // =====================================================
-    // 5. ИСКЛЮЧЕНИЯ (try / catch / throw)
-    // =====================================================
-    std::cout << "--- 5. Обработка исключений предметной области ---\n";
-    {
-        auto pustoyNabor = std::make_shared<NaborSMS>("Пустой набор");
-        NaiveBayesModel model("BayesErr", pustoyNabor, 1.0);
-
-        // Попытка 1: предсказание на необученной модели (ModelNeObuchena)
-        try
-        {
-            std::cout << "Пробуем проверить текст на необученной модели...\n";
-            model.proveritTekst("Привет!");
-        }
-        catch (const ModelNeObuchena& e)
-        {
-            std::cout << "[Перехвачено ModelNeObuchena] " << e.what() << "\n";
-        }
-        catch (const std::exception& e)
-        {
-            std::cout << "[Перехвачено std::exception] " << e.what() << "\n";
-        }
-
-        // Попытка 2: обучение на пустом наборе (OshibkaObucheniya)
-        try
-        {
-            std::cout << "Пробуем обучить модель на пустом наборе...\n";
-            model.obuchit();
-        }
-        catch (const OshibkaObucheniya& e)
-        {
-            std::cout << "[Перехвачено OshibkaObucheniya] " << e.what() << "\n";
-        }
-        catch (const std::exception& e)
-        {
-            std::cout << "[Перехвачено std::exception] " << e.what() << "\n";
+            std::cout << "  [" << i << "] " << obshiyKatalog[i] << "\n";
         }
     }
 

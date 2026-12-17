@@ -18,13 +18,10 @@
 ## Сборка и запуск
 
 ### C++
-```bash
-g++ -std=c++17 main.cpp SMS.cpp NaborSMS.cpp BaseModel.cpp NaiveBayesModel.cpp RuleModel.cpp -o app
+g++ -std=c++20 -Wall -Wextra main.cpp SMS.cpp NaborSMS.cpp BaseModel.cpp NaiveBayesModel.cpp RuleModel.cpp -o app
 ./app
-```
 
 ### C#
-```bash
+bash
 dotnet build csharp
 dotnet run --project csharp
-```

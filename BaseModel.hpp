@@ -3,6 +3,7 @@
 #include "IPorogStrategiya.hpp"
 #include <string>
 #include <memory>
+#include <iostream>
 
 // Абстрактный базовый класс модели обнаружения спама
 class BaseModel
@@ -50,3 +51,6 @@ public:
     std::string getImya() const;
     int getId() const;
 };
+// Свободный оператор вывода для иерархии моделей (использует виртуальный opisanie())
+std::ostream& operator<<(std::ostream& out, const BaseModel& model);
+

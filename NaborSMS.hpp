@@ -5,7 +5,7 @@
 #include <string>
 #include <cstddef>
 
-// Набор SMS (реализует интерфейс IObuchaemaya для подготовки словаря признаков)
+// Набор SMS (реализует интерфейс IObuchaemaya и перегрузку методов поиска)
 class NaborSMS : public IObuchaemaya
 {
 public:
@@ -14,12 +14,14 @@ public:
     NaborSMS(const NaborSMS& other);
     ~NaborSMS() noexcept override;
 
-    // Реализация интерфейса IObuchaemaya
     void obuchit() override;
     void sbrositObuchenie() override;
     bool obuchena() const override;
 
-    // Содержательные методы
+    // Перегрузка методов поиска SMS (по отправителю и по индексу)
+    const SMS* naytiSMS(const std::string& otpravitel) const;
+    const SMS* naytiSMS(std::size_t indeks) const;
+
     void dobavitSMS(const std::string& tekst, const std::string& otpravitel, bool etoSpam);
     void setNazvanie(const std::string& nazvanie);
     std::string getNazvanie() const;
@@ -32,3 +34,4 @@ private:
     std::vector<SMS> m_elementy;
     bool m_slovarGotov;
 };
+

@@ -118,3 +118,8 @@ void BaseModel::pereimenovatNabor(const std::string& novoeNazvanie)
 
 std::string BaseModel::getImya() const { return m_imya; }
 int BaseModel::getId() const { return m_id; }
+std::ostream& operator<<(std::ostream& out, const BaseModel& model)
+{
+    out << model.opisanie();
+    return out;
+}
