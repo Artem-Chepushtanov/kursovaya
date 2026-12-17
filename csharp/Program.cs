@@ -1,5 +1,5 @@
 ﻿using System;
-using System.Collections.Generic;
+using System.Numerics;
 using System.Text;
 using static System.Console;
 
@@ -7,115 +7,79 @@ namespace SpamDetector
 {
     class Program
     {
-        static void PodgotovitCherezInterfeys(IObuchaemaya obyekt)
+        // Обобщённый метод с ограничением INumber<T> (.NET 7+)
+        static double DolyaSpama<T>(T spamCount, T totalCount) where T : INumber<T>
         {
-            if (!obyekt.Obuchena)
+            if (totalCount == T.Zero)
             {
-                obyekt.Obuchit();
+                throw new ArgumentException("Общее количество сообщений не может быть равно нулю");
             }
+            return 100.0 * double.CreateChecked(spamCount) / double.CreateChecked(totalCount);
         }
 
         static void Main(string[] args)
         {
             OutputEncoding = Encoding.UTF8;
-            WriteLine("=== Лабораторная работа 5: Полиморфизм на C# ===\n");
+            WriteLine("=== Лабораторная работа 6: Статический полиморфизм на C# ===\n");
 
-            // 1. Работа через интерфейс IObuchaemaya (два разных класса)
-            WriteLine("--- 1. Интерфейс IObuchaemaya ---");
-            NaborSMS nabor1 = new NaborSMS("Обучающая выборка");
-            nabor1.DobavitSMS("Выиграйте приз прямо сейчас!", "+79001112233", true);
-            nabor1.DobavitSMS("Привет, как дела?", "+79007654321", false);
+            // 1. Перегрузка методов и модификатор internal (аналог friend)
+            WriteLine("--- 1. Перегрузка методов поиска SMS и internal ---");
+            NaborSMS nabor = new NaborSMS("Входящие");
+            nabor.DobavitSMS("Выиграйте миллион!", "+79001112233", true);
+            nabor.DobavitSMS("Привет, как дела?", "+79007654321", false);
 
-            NaiveBayesModel bayes1 = new NaiveBayesModel("Bayes1", nabor1, 1.0);
-            PodgotovitCherezInterfeys(nabor1);
-            PodgotovitCherezInterfeys(bayes1);
-            WriteLine();
-
-            // 2. Раннее (new) и позднее (override) связывание
-            WriteLine("--- 2. Раннее и позднее связывание ---");
-            BaseModel baseRef = bayes1;
-            WriteLine("Невиртуальный метод (раннее связывание):  " + baseRef.Kategoriya());
-            WriteLine("Виртуальный метод (позднее связывание):   " + baseRef.Opisanie() + "\n");
-
-            // 3. Проверка типа через is и as
-            WriteLine("--- 3. Проверка типа через is и as ---");
-            List<BaseModel> modeli = new List<BaseModel>();
-            modeli.Add(new NaiveBayesModel("BayesPro", nabor1, 1.5));
-            modeli.Add(new RuleModel("StopFilter", nabor1, "кредит"));
-
-            foreach (BaseModel m in modeli)
+            SMS? poNomeru = nabor.NaytiSMS("+79007654321");
+            if (poNomeru != null)
             {
-                if (m is IObuchaemaya obuchaemaya)
-                {
-                    WriteLine("[is] Модель \"" + m.Imya + "\" поддерживает обучение:");
-                    obuchaemaya.Obuchit();
-                }
-                else
-                {
-                    var probniy = m as IObuchaemaya;
-                    WriteLine("[as] Модель \"" + m.Imya + "\" не реализует IObuchaemaya (as вернул null: " + (probniy == null) + ")");
-                }
-            }
-            WriteLine();
-
-            // 4. Стандартный интерфейс IComparable<NaborSMS> (сортировка по размеру)
-            WriteLine("--- 4. Сортировка наборов через IComparable ---");
-            NaborSMS malenkiy = new NaborSMS("Малый набор");
-            malenkiy.DobavitSMS("Тест 1", "+7001", false);
-
-            NaborSMS bolshoy = new NaborSMS("Большой набор");
-            bolshoy.DobavitSMS("Тест 1", "+7001", false);
-            bolshoy.DobavitSMS("Тест 2", "+7002", true);
-            bolshoy.DobavitSMS("Тест 3", "+7003", true);
-
-            NaborSMS[] nabory = new NaborSMS[] { bolshoy, malenkiy, nabor1 };
-            Array.Sort(nabory);
-            foreach (NaborSMS n in nabory)
-            {
-                WriteLine("Набор \"" + n.Nazvanie + "\": " + n.Razmer + " SMS");
-            }
-            WriteLine();
-
-            // 5. Динамическое конфигурирование стратегии порога
-            WriteLine("--- 5. Динамическое конфигурирование стратегии ---");
-            string pismo = "Акция только для постоянных клиентов!";
-            WriteLine("Текст: \"" + pismo + "\" (вероятность = " + bayes1.VeroyatnostSpama(pismo) + ")");
-            WriteLine("Режим 1: " + bayes1.Opisanie() + " -> " + (bayes1.ProveritTekst(pismo) ? "СПАМ" : "НЕ СПАМ"));
-
-            bayes1.SetStrategiya(new StrogiyPorog());
-            WriteLine("Режим 2: " + bayes1.Opisanie() + " -> " + (bayes1.ProveritTekst(pismo) ? "СПАМ" : "НЕ СПАМ") + "\n");
-
-            // 6. Исключения и блок finally
-            WriteLine("--- 6. Обработка исключений и блок finally ---");
-            NaborSMS pustoyNabor = new NaborSMS("Пустой набор");
-            NaiveBayesModel modelErr = new NaiveBayesModel("BayesErr", pustoyNabor, 1.0);
-
-            try
-            {
-                WriteLine("Попытка 1: проверка текста на необученной модели...");
-                modelErr.ProveritTekst("Привет!");
-            }
-            catch (ModelNeObuchenaException e)
-            {
-                WriteLine("[Перехвачено ModelNeObuchenaException] " + e.Message);
-            }
-            finally
-            {
-                WriteLine("[finally] Блок завершения первой проверки выполнен.");
+                WriteLine("Найдено по номеру:  " + poNomeru);
             }
 
-            try
+            SMS? poIndeksu = nabor.NaytiSMS(0);
+            if (poIndeksu != null)
             {
-                WriteLine("Попытка 2: обучение на пустом наборе...");
-                modelErr.Obuchit();
+                WriteLine("Найдено по индексу: " + poIndeksu);
             }
-            catch (OshibkaObucheniyaException e)
+
+            WriteLine("Вызов internal метода внутри сборки: " + nabor.SluzhebnayaSvodka() + "\n");
+
+            // 2. Перегрузка операторов (+, *, ==, !=, <, >)
+            WriteLine("--- 2. Перегрузка операторов для значимого типа OcenkaSpama ---");
+            OcenkaSpama baza = new OcenkaSpama(1, 20);
+            OcenkaSpama bonus = new OcenkaSpama(0, 45);
+            OcenkaSpama itog = baza * 2 + bonus + new OcenkaSpama(0, 15);
+
+            WriteLine("Итоговая оценка риска: " + itog);
+            WriteLine("Сравнение (baza < itog): " + (baza < itog));
+            WriteLine("Сравнение (baza == new OcenkaSpama(1, 20)): " + (baza == new OcenkaSpama(1, 20)));
+            WriteLine("Сравнение (baza != itog): " + (baza != itog) + "\n");
+
+            // 3. Обобщённый метод с ограничением INumber<T>
+            WriteLine("--- 3. Обобщённый метод DolyaSpama<T> where T : INumber<T> ---");
+            WriteLine("Доля спама (int: 3 из 12):      " + DolyaSpama(3, 12) + "%");
+            WriteLine("Доля спама (double: 1,5 из 6,0): " + DolyaSpama(1.5, 6.0) + "%\n");
+
+            // 4. Обобщённый класс KatalogModeley<T> where T : BaseModel
+            WriteLine("--- 4. Обобщённый класс KatalogModeley<T> ---");
+            NaborSMS rabochiyNabor = new NaborSMS("Рабочая база");
+            rabochiyNabor.DobavitSMS("Бесплатный кредит", "+79000001122", true);
+
+            KatalogModeley<NaiveBayesModel> bayesKatalog = new KatalogModeley<NaiveBayesModel>("Каталог байесовских моделей");
+            bayesKatalog.Dobavit(new NaiveBayesModel("Bayes1", rabochiyNabor, 1.0));
+            bayesKatalog.Dobavit(new NaiveBayesModel("Bayes2", rabochiyNabor, 0.5));
+
+            WriteLine(bayesKatalog.Nazvanie + ", количество: " + bayesKatalog.Razmer);
+            WriteLine("Элемент: " + bayesKatalog[0].Opisanie());
+
+            KatalogModeley<BaseModel> obshiyKatalog = new KatalogModeley<BaseModel>("Общий каталог всех моделей");
+            obshiyKatalog.Dobavit(new RuleModel("StopFilter", rabochiyNabor, "кредит"));
+
+            // Вызов обобщённого метода PerenestiIz<NaiveBayesModel>
+            obshiyKatalog.PerenestiIz(bayesKatalog);
+
+            WriteLine("После переноса в \"" + obshiyKatalog.Nazvanie + "\": " + obshiyKatalog.Razmer + " шт. (в bayesKatalog осталось: " + bayesKatalog.Razmer + ")");
+            for (int i = 0; i < obshiyKatalog.Razmer; i++)
             {
-                WriteLine("[Перехвачено OshibkaObucheniyaException] " + e.Message);
-            }
-            finally
-            {
-                WriteLine("[finally] Блок завершения второй проверки выполнен.");
+                WriteLine("  [" + i + "] " + obshiyKatalog[i].Opisanie());
             }
 
             WriteLine("\n=== Конец программы ===");

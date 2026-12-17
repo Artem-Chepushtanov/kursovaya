@@ -3,7 +3,6 @@ using System.Collections.Generic;
 
 namespace SpamDetector
 {
-    // Набор SMS: реализует IObuchaemaya и стандартный интерфейс IComparable<NaborSMS>
     public class NaborSMS : IObuchaemaya, IComparable<NaborSMS>
     {
         private string _nazvanie;
@@ -51,7 +50,34 @@ namespace SpamDetector
             }
         }
 
-        // Реализация IObuchaemaya
+        // Перегрузка методов поиска SMS (по отправителю и по индексу)
+        public SMS? NaytiSMS(string otpravitel)
+        {
+            foreach (SMS sms in _elementy)
+            {
+                if (sms.Otpravitel == otpravitel)
+                {
+                    return sms;
+                }
+            }
+            return null;
+        }
+
+        public SMS? NaytiSMS(int indeks)
+        {
+            if (indeks >= 0 && indeks < _elementy.Count)
+            {
+                return _elementy[indeks];
+            }
+            return null;
+        }
+
+        // Модификатор internal: аналог friend в C# (доступен только внутри этой сборки)
+        internal string SluzhebnayaSvodka()
+        {
+            return "[internal] Набор \"" + _nazvanie + "\", записей: " + _elementy.Count;
+        }
+
         public void Obuchit()
         {
             if (_elementy.Count == 0)
@@ -67,7 +93,6 @@ namespace SpamDetector
             _slovarGotov = false;
         }
 
-        // Реализация стандартного интерфейса IComparable<NaborSMS> (сортировка по размеру набора)
         public int CompareTo(NaborSMS? other)
         {
             if (other == null)
