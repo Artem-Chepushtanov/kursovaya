@@ -1,0 +1,96 @@
+<mxfile host="app.diagrams.net" compressed="false" type="device">
+  <diagram id="use-case-spam" name="Диаграмма вариантов использования">
+    <mxGraphModel dx="1200" dy="800" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="1169" pageHeight="827" math="0" shadow="0">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+        <!-- Граница системы -->
+        <mxCell id="boundary" value="Система обнаружения спама" style="shape=rect;html=1;verticalAlign=top;fontStyle=1;whiteSpace=wrap;align=center;fillColor=none;strokeColor=#000000;strokeWidth=2;fontSize=14;" vertex="1" parent="1">
+          <mxGeometry x="250" y="60" width="640" height="620" as="geometry" />
+        </mxCell>
+        <!-- Первичный актёр (слева) -->
+        <mxCell id="actor-user" value="Пользователь" style="shape=umlActor;verticalLabelPosition=bottom;verticalAlign=top;html=1;outlineConnect=0;fontSize=12;" vertex="1" parent="1">
+          <mxGeometry x="90" y="310" width="40" height="80" as="geometry" />
+        </mxCell>
+        <!-- Вторичный актёр (справа) -->
+        <mxCell id="actor-fs" value="«actor»&#xa;Файловая система" style="shape=rect;html=1;whiteSpace=wrap;align=center;fillColor=#f5f5f5;strokeColor=#666666;fontSize=12;" vertex="1" parent="1">
+          <mxGeometry x="980" y="320" width="140" height="60" as="geometry" />
+        </mxCell>
+        <!-- Варианты использования уровня цели пользователя -->
+        <mxCell id="uc-prepare" value="Подготовить набор сообщений" style="ellipse;whiteSpace=wrap;html=1;fillColor=#dae8fc;strokeColor=#6c8ebf;fontSize=12;" vertex="1" parent="1">
+          <mxGeometry x="320" y="100" width="210" height="60" as="geometry" />
+        </mxCell>
+        <mxCell id="uc-train" value="Обучить модель классификации&#xa;---&#xa;extension points:&#xa;обработка пустого набора" style="ellipse;whiteSpace=wrap;html=1;fillColor=#dae8fc;strokeColor=#6c8ebf;fontSize=11;" vertex="1" parent="1">
+          <mxGeometry x="310" y="200" width="230" height="80" as="geometry" />
+        </mxCell>
+        <mxCell id="uc-classify" value="Классифицировать новое сообщение&#xa;---&#xa;extension points:&#xa;модель не обучена" style="ellipse;whiteSpace=wrap;html=1;fillColor=#dae8fc;strokeColor=#6c8ebf;fontSize=11;" vertex="1" parent="1">
+          <mxGeometry x="310" y="330" width="230" height="80" as="geometry" />
+        </mxCell>
+        <mxCell id="uc-eval" value="Оценить качество модели" style="ellipse;whiteSpace=wrap;html=1;fillColor=#dae8fc;strokeColor=#6c8ebf;fontSize=12;" vertex="1" parent="1">
+          <mxGeometry x="320" y="460" width="210" height="60" as="geometry" />
+        </mxCell>
+        <mxCell id="uc-save" value="Сохранить или загрузить модель" style="ellipse;whiteSpace=wrap;html=1;fillColor=#dae8fc;strokeColor=#6c8ebf;fontSize=12;" vertex="1" parent="1">
+          <mxGeometry x="320" y="560" width="210" height="60" as="geometry" />
+        </mxCell>
+        <!-- Включаемый вариант (include) -->
+        <mxCell id="uc-features" value="Извлечь признаки текста" style="ellipse;whiteSpace=wrap;html=1;fillColor=#d5e8d4;strokeColor=#82b366;fontSize=12;" vertex="1" parent="1">
+          <mxGeometry x="660" y="200" width="190" height="60" as="geometry" />
+        </mxCell>
+        <!-- Расширяющий вариант (extend) -->
+        <mxCell id="uc-error" value="Сообщить об ошибке подготовки" style="ellipse;whiteSpace=wrap;html=1;fillColor=#ffe6cc;strokeColor=#d79b00;fontSize=12;" vertex="1" parent="1">
+          <mxGeometry x="650" y="380" width="210" height="60" as="geometry" />
+        </mxCell>
+        <!-- Примечания к extend -->
+        <mxCell id="note-ext1" value="condition: {обучающая выборка пуста}&#xa;extension point: обработка пустого набора" style="shape=note;whiteSpace=wrap;html=1;backgroundOutline=1;darkOpacity=0.05;size=14;fillColor=#fff2cc;strokeColor=#d6b656;fontSize=10;align=left;spacingLeft=6;" vertex="1" parent="1">
+          <mxGeometry x="630" y="285" width="240" height="45" as="geometry" />
+        </mxCell>
+        <mxCell id="note-ext2" value="condition: {модель не обучена}&#xa;extension point: модель не обучена" style="shape=note;whiteSpace=wrap;html=1;backgroundOutline=1;darkOpacity=0.05;size=14;fillColor=#fff2cc;strokeColor=#d6b656;fontSize=10;align=left;spacingLeft=6;" vertex="1" parent="1">
+          <mxGeometry x="630" y="470" width="240" height="45" as="geometry" />
+        </mxCell>
+        <!-- Ассоциации актёр - вариант использования (сплошные без стрелок) -->
+        <mxCell id="assoc-1" style="endArrow=none;html=1;strokeColor=#000000;" edge="1" parent="1" source="actor-user" target="uc-prepare">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="assoc-2" style="endArrow=none;html=1;strokeColor=#000000;" edge="1" parent="1" source="actor-user" target="uc-train">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="assoc-3" style="endArrow=none;html=1;strokeColor=#000000;" edge="1" parent="1" source="actor-user" target="uc-classify">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="assoc-4" style="endArrow=none;html=1;strokeColor=#000000;" edge="1" parent="1" source="actor-user" target="uc-eval">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="assoc-5" style="endArrow=none;html=1;strokeColor=#000000;" edge="1" parent="1" source="actor-user" target="uc-save">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="assoc-fs1" style="endArrow=none;html=1;strokeColor=#000000;" edge="1" parent="1" source="uc-prepare" target="actor-fs">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="assoc-fs2" style="endArrow=none;html=1;strokeColor=#000000;" edge="1" parent="1" source="uc-save" target="actor-fs">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <!-- Связи include (от базового к включаемому) -->
+        <mxCell id="inc-1" value="«include»" style="endArrow=open;endSize=12;dashed=1;html=1;strokeColor=#000000;fontSize=11;" edge="1" parent="1" source="uc-train" target="uc-features">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="inc-2" value="«include»" style="endArrow=open;endSize=12;dashed=1;html=1;strokeColor=#000000;fontSize=11;" edge="1" parent="1" source="uc-classify" target="uc-features">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <!-- Связи extend (от расширяющего к базовому) -->
+        <mxCell id="ext-1" value="«extend»" style="endArrow=open;endSize=12;dashed=1;html=1;strokeColor=#000000;fontSize=11;" edge="1" parent="1" source="uc-error" target="uc-train">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="ext-2" value="«extend»" style="endArrow=open;endSize=12;dashed=1;html=1;strokeColor=#000000;fontSize=11;" edge="1" parent="1" source="uc-error" target="uc-classify">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <!-- Пунктиры от примечаний к связям extend -->
+        <mxCell id="note-link1" style="endArrow=none;dashed=1;html=1;strokeColor=#999999;" edge="1" parent="1" source="note-ext1" target="ext-1">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="note-link2" style="endArrow=none;dashed=1;html=1;strokeColor=#999999;" edge="1" parent="1" source="note-ext2" target="ext-2">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+</mxfile>
